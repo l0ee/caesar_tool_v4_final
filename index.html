@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAESAR Cipher Tool v4.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ── Theme Variables ──────────────────────────────────────── */
+:root {
+  --bg:#0a0a0a;--bg2:#0d0d0d;--bg3:#111;--bg-input:#111;--bg-result:#0a0f0a;
+  --accent:#00ff88;--accent2:#00bfff;--accent-dim:#00ff8833;--accent-dim2:#00ff8822;
+  --accent-fg:#00ff8866;--banner-col:#ff3333;--banner-glow:#ff333366;
+  --text:#cccccc;--text-dim:#888;--gold:#ffd700;--err:#ff4444;--mag:#bf5fff;
+  --border:1px solid var(--accent-dim);--glow:0 0 30px var(--accent-dim2);
+  --font:'Share Tech Mono',monospace;
+}
+body.theme-amber{--bg:#0c0900;--bg2:#100d00;--bg3:#181200;--bg-input:#181200;--bg-result:#0f0b00;--accent:#ffaa00;--accent2:#ff6600;--accent-dim:#ffaa0033;--accent-dim2:#ffaa0022;--accent-fg:#ffaa0066;--banner-col:#ff6600;--banner-glow:#ff660066;--gold:#ffdd44;--mag:#ff9900}
+body.theme-purple{--bg:#08050f;--bg2:#0c0814;--bg3:#130e1e;--bg-input:#130e1e;--bg-result:#0a0712;--accent:#bf5fff;--accent2:#ff2fd4;--accent-dim:#bf5fff33;--accent-dim2:#bf5fff22;--accent-fg:#bf5fff66;--banner-col:#ff2fd4;--banner-glow:#ff2fd466;--gold:#e0a0ff;--mag:#ff2fd4}
+body.theme-blue{--bg:#040d14;--bg2:#060f18;--bg3:#0a1520;--bg-input:#0a1520;--bg-result:#050e18;--accent:#00d4ff;--accent2:#0088ff;--accent-dim:#00d4ff33;--accent-dim2:#00d4ff22;--accent-fg:#00d4ff66;--banner-col:#0088ff;--banner-glow:#0088ff66;--gold:#80eeff;--mag:#cc88ff}
+body.theme-red{--bg:#0f0000;--bg2:#130000;--bg3:#1a0000;--bg-input:#1a0000;--bg-result:#100000;--accent:#ff3333;--accent2:#ff8800;--accent-dim:#ff333333;--accent-dim2:#ff333322;--accent-fg:#ff333366;--banner-col:#ff8800;--banner-glow:#ff880066;--gold:#ffaa44;--mag:#ff44aa}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--accent);font-family:var(--font);min-height:100vh;padding:20px;overflow-x:hidden;transition:background .3s}
+
+/* ── Backgrounds ──────────────────────────────────────────── */
+#matrix{position:fixed;inset:0;z-index:0;opacity:.3;pointer-events:none}
+#glitch-canvas{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.2) 2px,rgba(0,0,0,.2) 4px);pointer-events:none;z-index:9999;animation:scanFlicker 6s infinite}
+@keyframes scanFlicker{0%,93%,100%{opacity:1}94%{opacity:.25}95%{opacity:1}97%{opacity:.55}98%{opacity:1}}
+
+/* ── Terminal ─────────────────────────────────────────────── */
+.terminal{max-width:900px;margin:0 auto;background:var(--bg2);border:var(--border);border-radius:8px;overflow:hidden;box-shadow:var(--glow);position:relative;z-index:10;transition:border-color .3s,box-shadow .3s}
+
+/* ── Topbar ───────────────────────────────────────────────── */
+.topbar{background:var(--bg3);padding:10px 20px;display:flex;align-items:center;gap:8px;border-bottom:var(--border);flex-wrap:wrap}
+.dots{display:flex;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+.topbar-title{color:var(--text-dim);font-size:12px;flex:1;min-width:0}
+.home-btn{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--accent-fg);color:var(--accent-fg);font-family:var(--font);font-size:11px;padding:4px 10px;cursor:pointer;text-decoration:none;transition:all .2s;letter-spacing:1px;flex-shrink:0}
+.home-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim2)}
+.theme-switcher{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.theme-switcher label{color:var(--text-dim);font-size:11px}
+.theme-btn{width:14px;height:14px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all .2s;padding:0;outline:none}
+.theme-btn:hover,.theme-btn.active{border-color:var(--text);transform:scale(1.2)}
+.theme-btn[data-theme=default]{background:#00ff88}.theme-btn[data-theme=amber]{background:#ffaa00}
+.theme-btn[data-theme=purple]{background:#bf5fff}.theme-btn[data-theme=blue]{background:#00d4ff}
+.theme-btn[data-theme=red]{background:#ff3333}
+
+/* ── Banner ───────────────────────────────────────────────── */
+.banner{padding:25px 30px 10px;text-align:center}
+.banner pre{color:var(--banner-col);font-size:11px;line-height:1.2;text-shadow:0 0 10px var(--banner-glow);display:inline-block;text-align:left;transition:color .3s,text-shadow .3s}
+.banner .subtitle{color:var(--accent);margin-top:10px;font-size:14px}
+.banner .subtitle span{color:var(--accent2)}
+.session{color:var(--accent2);font-size:12px;margin-top:5px}
+.glitch{position:relative;animation:glitch-main 3.5s infinite}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%;overflow:hidden;white-space:pre;font-size:inherit;line-height:inherit;text-align:left}
+.glitch::before{color:#ff005599;animation:glitch-top 3.5s infinite;clip-path:polygon(0 0,100% 0,100% 38%,0 38%);text-shadow:none}
+.glitch::after{color:#00ffff99;animation:glitch-bot 3.5s infinite;clip-path:polygon(0 62%,100% 62%,100% 100%,0 100%);text-shadow:none}
+@keyframes glitch-main{0%,83%,100%{transform:none;opacity:1}84%{transform:skewX(-1.5deg) translateX(5px);opacity:.9}85%{transform:skewX(1deg) translateX(-5px);opacity:1}86%{transform:translateX(3px)}87%{transform:none;opacity:.85}88%{transform:skewX(2deg);opacity:1}89%{transform:none}91%{transform:translateX(-8px) skewX(-2.5deg);opacity:.9}92%{transform:translateX(8px) skewX(2.5deg);opacity:1}93%{transform:none}}
+@keyframes glitch-top{0%,83%,100%{transform:none;opacity:0}84%{transform:translateX(-8px);opacity:.9}85%{transform:translateX(8px);opacity:.8}86%{transform:translateX(-4px);opacity:.7}87%{transform:none;opacity:0}91%{transform:translateX(-12px);opacity:.85}92%{transform:translateX(10px);opacity:.8}93%{transform:none;opacity:0}}
+@keyframes glitch-bot{0%,83%,100%{transform:none;opacity:0}84%{transform:translateX(8px);opacity:.8}85%{transform:translateX(-8px);opacity:.7}86%{transform:translateX(4px);opacity:.6}87%{transform:none;opacity:0}91%{transform:translateX(10px);opacity:.75}92%{transform:translateX(-10px);opacity:.7}93%{transform:none;opacity:0}}
+
+hr.divider{border:none;border-top:1px solid var(--accent-dim);margin:15px 30px;transition:border-color .3s}
+
+/* ── Tabs ─────────────────────────────────────────────────── */
+.tabs{display:flex;padding:0 30px;gap:5px;margin-bottom:20px;flex-wrap:wrap}
+.tab{padding:8px 16px;border:1px solid var(--accent-fg);background:transparent;color:var(--accent-fg);cursor:pointer;font-family:var(--font);font-size:12px;transition:all .2s;white-space:nowrap}
+.tab:hover{background:var(--accent-dim2);color:var(--accent)}
+.tab.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.tab.new-badge::after{content:'NEW';font-size:9px;color:var(--gold);margin-left:5px;vertical-align:super}
+
+/* ── Panels ───────────────────────────────────────────────── */
+.content{padding:0 30px 30px;overflow:hidden}
+.panel{display:none}
+.panel.active{display:block;animation:slideIn .3s ease forwards}
+@keyframes slideIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── Forms ────────────────────────────────────────────────── */
+.section-title{color:var(--accent2);font-size:13px;margin-bottom:15px;letter-spacing:2px}
+.section-sub{color:var(--text-dim);font-size:11px;margin-bottom:15px;margin-top:-10px}
+label{color:var(--text-dim);font-size:12px;display:block;margin-bottom:5px;margin-top:10px}
+input[type=text],input[type=number],textarea{width:100%;background:var(--bg-input);border:1px solid var(--accent-dim);color:var(--accent);font-family:var(--font);font-size:14px;padding:10px 15px;outline:none;margin-bottom:5px;transition:border-color .2s,background .3s}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:80px;resize:vertical}
+.error-msg{color:var(--err);font-size:12px;margin-bottom:10px;display:none}
+.error-msg.show{display:block}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button.action{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:var(--font);font-size:14px;padding:10px 25px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+button.action:hover{background:var(--accent-dim2);box-shadow:0 0 10px var(--accent-dim)}
+button.secondary{background:transparent;border:1px solid var(--accent2);color:var(--accent2);font-family:var(--font);font-size:14px;padding:10px 25px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+button.secondary:hover{background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+button.mag-btn{background:transparent;border:1px solid var(--mag);color:var(--mag);font-family:var(--font);font-size:14px;padding:10px 25px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+button.mag-btn:hover{background:color-mix(in srgb,var(--mag) 15%,transparent)}
+
+/* ── Vigenère toggle ──────────────────────────────────────── */
+.vig-toggle{display:flex;gap:0;margin-bottom:15px}
+.vtog-btn{padding:8px 20px;border:1px solid var(--accent-fg);background:transparent;color:var(--accent-fg);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+.vtog-btn:first-child{border-right:none}
+.vtog-btn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.key-strength{margin-top:8px;font-size:12px;color:var(--gold)}
+
+/* ── Result Box ───────────────────────────────────────────── */
+.result-box{margin-top:20px;border:1px solid var(--accent-dim);padding:15px 20px;background:var(--bg-result);display:none;transition:border-color .3s}
+.result-box.show{display:block;animation:slideIn .3s ease forwards}
+.result-line{font-size:13px;margin:5px 0;line-height:1.6;word-break:break-all}
+.success-header{color:var(--accent);font-size:13px;margin-bottom:10px;letter-spacing:1px}
+.lc{color:var(--accent2)}.lg{color:var(--accent);font-weight:bold}.ly{color:var(--gold)}.lr{color:var(--err)}.lw{color:var(--text)}.lm{color:var(--mag)}
+
+/* ── Brute Force ──────────────────────────────────────────── */
+.brute-results{max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent-dim) transparent}
+.brute-header{font-size:12px;color:var(--gold);margin-bottom:8px;display:flex;gap:8px}
+.brute-header .bh-shift{width:70px;flex-shrink:0}.brute-header .bh-score{width:50px;flex-shrink:0}
+.brute-row{font-size:13px;padding:4px 0;color:var(--text-dim);display:flex;align-items:center;gap:8px;transition:color .2s;cursor:pointer}
+.brute-row:hover,.brute-row.best{color:var(--accent)}
+.brute-row .shift-num{color:var(--accent2);width:70px;flex-shrink:0}
+.brute-row .score{color:var(--gold);width:50px;font-size:11px;flex-shrink:0}
+.brute-row .best-tag{color:var(--accent);font-size:11px}
+
+/* ── Frequency Chart ──────────────────────────────────────── */
+.freq-section{margin-top:20px;border:1px solid var(--accent-dim);padding:15px 20px;background:var(--bg-result);display:none}
+.freq-section.show{display:block;animation:slideIn .3s ease forwards}
+.freq-title{color:var(--accent2);font-size:12px;margin-bottom:12px;letter-spacing:2px}
+.freq-legend{display:flex;gap:20px;margin-bottom:10px;font-size:11px;color:var(--text-dim)}
+.freq-legend span{display:flex;align-items:center;gap:6px}
+.leg-box{width:12px;height:12px;display:inline-block}
+.freq-chart-wrap{overflow-x:auto}
+canvas#freq-chart{display:block;width:100%;height:180px}
+
+/* ── IoC Panel ────────────────────────────────────────────── */
+.ioc-panel{margin-top:15px;padding:12px 15px;border:1px solid var(--accent-dim);background:var(--bg-result);display:none}
+.ioc-panel.show{display:block;animation:slideIn .3s ease forwards}
+.ioc-value{font-size:22px;color:var(--accent);text-shadow:0 0 15px var(--accent-dim);margin:5px 0}
+.ioc-verdict{font-size:12px;margin-top:4px}
+.ioc-bar-wrap{margin:10px 0;background:#1a1a1a;height:6px;border-radius:3px;position:relative}
+.ioc-bar{height:6px;border-radius:3px;background:var(--accent);transition:width .8s ease}
+.ioc-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-top:3px}
+
+/* ── Analysis / Modal ─────────────────────────────────────── */
+.analysis-row{display:flex;align-items:center;gap:15px;padding:8px 0;border-bottom:1px solid #ffffff08;font-size:13px;cursor:pointer;transition:background .2s;border-radius:4px}
+.analysis-row:hover{background:var(--accent-dim2)}
+.badge{font-size:11px;padding:2px 8px;border:1px solid;min-width:70px;text-align:center;flex-shrink:0}
+.badge.critical{color:var(--err);border-color:color-mix(in srgb,var(--err) 40%,transparent)}
+.badge.high{color:#ff8800;border-color:#ff880066}
+.badge.medium{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.badge.secure{color:var(--accent);border-color:var(--accent-fg)}
+.analysis-row .click-hint{margin-left:auto;font-size:10px;color:var(--text-dim);opacity:.6}
+.analysis-note{margin-top:12px;color:var(--gold);font-size:12px}
+
+/* ── Live IoC Compare ─────────────────────────────────────── */
+.ioc-compare{margin-top:20px;padding:15px;border:1px solid var(--accent-dim);background:var(--bg-result)}
+.ioc-compare-title{color:var(--accent2);font-size:12px;letter-spacing:2px;margin-bottom:12px}
+.ioc-compare input[type=text]{margin-bottom:8px}
+.ioc-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px;border-bottom:1px solid #ffffff06}
+.ioc-row:last-child{border:none}
+
+/* ── Modal ────────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10000;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex;animation:fadeInModal .2s ease forwards}
+@keyframes fadeInModal{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg3);border:1px solid var(--accent);max-width:520px;width:90%;padding:30px;position:relative;animation:slideIn .3s ease forwards;box-shadow:0 0 50px var(--accent-dim)}
+.modal h3{color:var(--accent);font-size:14px;letter-spacing:2px;margin-bottom:15px}
+.modal-close{position:absolute;top:12px;right:16px;background:transparent;border:none;color:var(--text-dim);font-family:var(--font);font-size:18px;cursor:pointer;transition:color .2s}
+.modal-close:hover{color:var(--accent)}
+.modal-body{font-size:13px;color:var(--text-dim);line-height:1.8}
+.modal-body .mo-label{color:var(--accent2)}
+.modal-body .mo-val{color:var(--text)}
+.modal-body .mo-note{color:var(--text-dim);font-size:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--accent-dim)}
+.modal-badge{display:inline-block;font-size:11px;padding:3px 12px;border:1px solid;margin-bottom:15px}
+
+/* ── History Panel ────────────────────────────────────────── */
+.hist-empty{color:var(--text-dim);font-size:13px;padding:20px 0}
+.hist-entry{padding:8px 12px;border-left:2px solid var(--accent-dim);margin-bottom:8px;font-size:12px;transition:border-color .2s}
+.hist-entry:hover{border-left-color:var(--accent)}
+.hist-entry .ht{color:var(--gold);font-size:11px}
+.hist-entry .ha{color:var(--accent2)}
+.hist-entry .hd{color:var(--text-dim);word-break:break-all}
+.hist-actions{display:flex;gap:10px;margin-bottom:15px}
+.hist-list{max-height:400px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent-dim) transparent}
+
+/* ── Toast ────────────────────────────────────────────────── */
+.toast{position:fixed;bottom:30px;right:30px;z-index:20000;background:var(--bg3);border:1px solid var(--accent);color:var(--accent);padding:10px 20px;font-family:var(--font);font-size:13px;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--accent-dim);border-radius:2px}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media(max-width:600px){body{padding:10px}.banner pre{font-size:7px}.tabs{gap:3px}.tab{padding:6px 10px;font-size:11px}.content{padding:0 15px 20px}hr.divider{margin:10px 15px}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<canvas id="matrix"></canvas>
+<canvas id="glitch-canvas"></canvas>
+
+<!-- ── Cipher Info Modal ─────────────────────────────────── -->
+<div class="modal-overlay" id="cipher-modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('cipher-modal').classList.remove('show')">✕</button>
+    <h3 id="modal-title">CIPHER INFO</h3>
+    <div id="modal-badge" class="modal-badge"></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="terminal">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="dots"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+    <span class="topbar-title">caesar version 4.0 / cryptography tool — final edition</span>
+    <a href="home.html" class="home-btn">⌂ HOME</a>
+    <div class="theme-switcher">
+      <label>theme:</label>
+      <button class="theme-btn active" data-theme="default" title="Hacker Green"  onclick="setTheme(this)"></button>
+      <button class="theme-btn"        data-theme="amber"   title="Amber"          onclick="setTheme(this)"></button>
+      <button class="theme-btn"        data-theme="purple"  title="Cyber Purple"   onclick="setTheme(this)"></button>
+      <button class="theme-btn"        data-theme="blue"    title="Ice Blue"       onclick="setTheme(this)"></button>
+      <button class="theme-btn"        data-theme="red"     title="Blood Red"      onclick="setTheme(this)"></button>
+    </div>
+  </div>
+
+  <!-- Banner -->
+  <div class="banner">
+    <pre class="glitch" data-text="  ██████╗ █████╗ ███████╗███████╗ █████╗ ██████╗
+ ██╔════╝██╔══██╗██╔════╝██╔════╝██╔══██╗██╔══██╗
+ ██║     ███████║█████╗  ███████╗███████║██████╔╝
+ ██║     ██╔══██║██╔══╝  ╚════██║██╔══██║██╔══██╗
+ ╚██████╗██║  ██║███████╗███████║██║  ██║██║  ██║
+  ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝">  ██████╗ █████╗ ███████╗███████╗ █████╗ ██████╗
+ ██╔════╝██╔══██╗██╔════╝██╔════╝██╔══██╗██╔══██╗
+ ██║     ███████║█████╗  ███████╗███████║██████╔╝
+ ██║     ██╔══██║██╔══╝  ╚════██║██╔══██║██╔══██╗
+ ╚██████╗██║  ██║███████╗███████║██║  ██║██║  ██║
+  ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
+    <div class="subtitle">Caesar Cipher Tool <span>v4.0</span> — Final Edition</div>
+    <div class="session" id="session-time"></div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active"    onclick="showTab('encrypt',  this)">Encrypt</button>
+    <button class="tab"           onclick="showTab('decrypt',  this)">Decrypt</button>
+    <button class="tab new-badge" onclick="showTab('vigenere', this)">Vigenère</button>
+    <button class="tab"           onclick="showTab('brute',    this)">Brute Force</button>
+    <button class="tab new-badge" onclick="showTab('analysis', this)">Analysis</button>
+    <button class="tab new-badge" onclick="showTab('history',  this)">History</button>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ ENCRYPT ════════════════════════════════════════════ -->
+    <div id="encrypt" class="panel active">
+      <div class="section-title">[ ENCRYPT MODULE — CAESAR CIPHER ]</div>
+      <div class="section-sub">Monoalphabetic substitution • 25 possible keys</div>
+      <label>Plaintext Message</label>
+      <textarea id="enc-text" placeholder="Enter your message...">HELLO WORLD</textarea>
+      <div id="enc-text-err" class="error-msg">[!] Text cannot be empty.</div>
+      <label>Shift Value (1–25)</label>
+      <input type="number" id="enc-shift" value="3" min="1" max="25">
+      <div id="enc-shift-err" class="error-msg">[!] Shift must be between 1 and 25.</div>
+      <div class="btn-row">
+        <button class="action" onclick="doEncrypt()">ENCRYPT →</button>
+        <button class="secondary" onclick="copyResult('enc-output')">COPY RESULT</button>
+        <button class="secondary" onclick="clearPanel('enc')">CLEAR</button>
+      </div>
+      <div id="enc-result" class="result-box">
+        <div class="success-header">✔ ENCRYPTED SUCCESSFULLY</div>
+        <hr class="divider" style="margin:5px 0 10px">
+        <div class="result-line"><span class="lc">SHA-256  : </span><span class="ly" id="enc-md5"></span></div>
+        <div class="result-line"><span class="lc">Plaintext: </span><span class="lw" id="enc-plain"></span></div>
+        <div class="result-line"><span class="lc">Shift    : </span><span class="lw" id="enc-shiftval"></span></div>
+        <div class="result-line"><span class="lc">Result   : </span><span class="lg" id="enc-output"></span></div>
+      </div>
+    </div>
+
+    <!-- ══ DECRYPT ════════════════════════════════════════════ -->
+    <div id="decrypt" class="panel">
+      <div class="section-title">[ DECRYPT MODULE — CAESAR CIPHER ]</div>
+      <div class="section-sub">Reverse the shift to recover plaintext</div>
+      <label>Ciphertext</label>
+      <textarea id="dec-text" placeholder="Enter ciphertext...">KHOOR ZRUOG</textarea>
+      <div id="dec-text-err" class="error-msg">[!] Text cannot be empty.</div>
+      <label>Shift Value (1–25)</label>
+      <input type="number" id="dec-shift" value="3" min="1" max="25">
+      <div id="dec-shift-err" class="error-msg">[!] Shift must be between 1 and 25.</div>
+      <div class="btn-row">
+        <button class="action" onclick="doDecrypt()">DECRYPT →</button>
+        <button class="secondary" onclick="copyResult('dec-output')">COPY RESULT</button>
+        <button class="secondary" onclick="clearPanel('dec')">CLEAR</button>
+      </div>
+      <div id="dec-result" class="result-box">
+        <div class="success-header">✔ DECRYPTED SUCCESSFULLY</div>
+        <hr class="divider" style="margin:5px 0 10px">
+        <div class="result-line"><span class="lc">SHA-256   : </span><span class="ly" id="dec-md5"></span></div>
+        <div class="result-line"><span class="lc">Ciphertext: </span><span class="lw" id="dec-plain"></span></div>
+        <div class="result-line"><span class="lc">Shift     : </span><span class="lw" id="dec-shiftval"></span></div>
+        <div class="result-line"><span class="lc">Result    : </span><span class="lg" id="dec-output"></span></div>
+      </div>
+    </div>
+
+    <!-- ══ VIGENÈRE ════════════════════════════════════════════ -->
+    <div id="vigenere" class="panel">
+      <div class="section-title">[ VIGENÈRE CIPHER MODULE ]</div>
+      <div class="section-sub">Polyalphabetic • Keyword-based • Much harder to crack than Caesar</div>
+
+      <div class="vig-toggle">
+        <button class="vtog-btn active" id="vig-enc-btn" onclick="setVigMode('encrypt')">ENCRYPT</button>
+        <button class="vtog-btn"        id="vig-dec-btn" onclick="setVigMode('decrypt')">DECRYPT</button>
+      </div>
+
+      <label id="vig-text-label">Plaintext Message</label>
+      <textarea id="vig-text" placeholder="Enter your message...">HELLO WORLD</textarea>
+      <div id="vig-text-err" class="error-msg">[!] Text cannot be empty.</div>
+
+      <label>Keyword (letters only, no spaces)</label>
+      <input type="text" id="vig-key" placeholder="e.g. SECRET" value="KEY">
+      <div id="vig-key-err" class="error-msg">[!] Keyword must contain letters only.</div>
+      <div class="key-strength" id="vig-key-strength"></div>
+
+      <div class="btn-row">
+        <button class="action" onclick="doVigenere()">RUN VIGENÈRE →</button>
+        <button class="secondary" onclick="copyResult('vig-output')">COPY RESULT</button>
+        <button class="secondary" onclick="document.getElementById('vig-result').classList.remove('show')">CLEAR</button>
+      </div>
+
+      <div id="vig-result" class="result-box" style="border-color:var(--mag)">
+        <div class="success-header lm" id="vig-status-hdr">✔ VIGENÈRE ENCRYPTED</div>
+        <hr class="divider" style="margin:5px 0 10px">
+        <div class="result-line"><span class="lc">SHA-256   : </span><span class="ly" id="vig-md5"></span></div>
+        <div class="result-line"><span class="lc">Input     : </span><span class="lw" id="vig-plain"></span></div>
+        <div class="result-line"><span class="lc">Keyword   : </span><span class="lm" id="vig-keyval"></span></div>
+        <div class="result-line"><span class="lc">Key Space : </span><span class="ly" id="vig-keyspace"></span></div>
+        <div class="result-line"><span class="lc">Result    : </span><span class="lm" style="font-weight:bold" id="vig-output"></span></div>
+        <div class="result-line" style="margin-top:8px;font-size:11px;color:var(--text-dim)" id="vig-ioc-line"></div>
+      </div>
+    </div>
+
+    <!-- ══ BRUTE FORCE ════════════════════════════════════════ -->
+    <div id="brute" class="panel">
+      <div class="section-title">[ BRUTE FORCE ATTACK + FREQUENCY ANALYSIS ]</div>
+      <div class="section-sub">Tries all 25 Caesar shifts • Scores by English letter frequency • Visual chart</div>
+      <label>Ciphertext to crack</label>
+      <textarea id="brute-text" placeholder="Enter ciphertext...">KHOOR ZRUOG</textarea>
+      <div id="brute-text-err" class="error-msg">[!] Ciphertext cannot be empty.</div>
+      <div class="btn-row">
+        <button class="action" onclick="doBrute()">LAUNCH ATTACK →</button>
+        <button class="secondary" onclick="showFreqChart()">FREQ CHART</button>
+        <button class="mag-btn" onclick="doIoC()">CALC IoC</button>
+      </div>
+
+      <div id="brute-result" class="result-box">
+        <div class="success-header lr">[ BRUTE FORCE RESULTS ]</div>
+        <hr class="divider" style="margin:5px 0 10px">
+        <div class="result-line"><span class="lc">SHA-256 : </span><span class="ly" id="brute-md5"></span></div>
+        <div class="result-line" style="margin-bottom:10px"><span class="lc">Target  : </span><span class="lw" id="brute-target"></span></div>
+        <div class="brute-header">
+          <span class="bh-shift">SHIFT</span>
+          <span class="bh-score">SCORE</span>
+          <span>PLAINTEXT</span>
+        </div>
+        <hr class="divider" style="margin:5px 0 8px">
+        <div class="brute-results" id="brute-list"></div>
+        <hr class="divider" style="margin:10px 0 5px">
+        <div style="color:var(--gold);font-size:12px">★ Higher score = more common English letters found</div>
+      </div>
+
+      <!-- Frequency Chart -->
+      <div class="freq-section" id="freq-section">
+        <div class="freq-title">[ LETTER FREQUENCY CHART — YOUR TEXT vs ENGLISH ]</div>
+        <div class="freq-legend">
+          <span><span class="leg-box" style="background:var(--accent)"></span> Your ciphertext</span>
+          <span><span class="leg-box" style="background:#444"></span> Typical English</span>
+        </div>
+        <div class="freq-chart-wrap">
+          <canvas id="freq-chart" height="200"></canvas>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text-dim)">
+          If your ciphertext bars closely match English bars at shifted positions, it's likely Caesar-encrypted.
+        </div>
+      </div>
+
+      <!-- IoC Display -->
+      <div class="ioc-panel" id="ioc-panel">
+        <div class="freq-title">[ INDEX OF COINCIDENCE ]</div>
+        <div class="ioc-value" id="ioc-value">—</div>
+        <div class="ioc-verdict" id="ioc-verdict"></div>
+        <div class="ioc-bar-wrap">
+          <div class="ioc-bar" id="ioc-bar" style="width:0%"></div>
+        </div>
+        <div class="ioc-scale">
+          <span style="color:var(--err)">Random 0.038</span>
+          <span style="color:var(--gold)">Vigenère ~0.052</span>
+          <span style="color:var(--accent)">English 0.065+</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ANALYSIS ════════════════════════════════════════════ -->
+    <div id="analysis" class="panel">
+      <div class="section-title">[ CIPHER ANALYSIS — SECURITY COMPARISON ]</div>
+      <div class="section-sub">Click any row to learn more ↓</div>
+
+      <div class="analysis-row" onclick="openModal('caesar')">
+        <span class="badge critical">CRITICAL</span>
+        <span class="lc">SIG-001&nbsp;</span><span class="lw">Caesar Cipher</span>
+        <span class="ly" style="margin-left:auto">25 keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('rot13')">
+        <span class="badge high">HIGH</span>
+        <span class="lc">SIG-002&nbsp;</span><span class="lw">ROT13</span>
+        <span class="ly" style="margin-left:auto">1 key</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('vigenere')">
+        <span class="badge medium">MEDIUM</span>
+        <span class="lc">SIG-003&nbsp;</span><span class="lw">Vigenère</span>
+        <span class="ly" style="margin-left:auto">26ⁿ keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('aes128')">
+        <span class="badge secure">SECURE</span>
+        <span class="lc">SIG-004&nbsp;</span><span class="lw">AES-128</span>
+        <span class="ly" style="margin-left:auto">2¹²⁸ keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('aes256')">
+        <span class="badge secure">SECURE</span>
+        <span class="lc">SIG-005&nbsp;</span><span class="lw">AES-256</span>
+        <span class="ly" style="margin-left:auto">2²⁵⁶ keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('rsa')">
+        <span class="badge secure">SECURE</span>
+        <span class="lc">SIG-006&nbsp;</span><span class="lw">RSA-2048</span>
+        <span class="ly" style="margin-left:auto">2²⁰⁴⁸ keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-row" onclick="openModal('chacha')">
+        <span class="badge secure">SECURE</span>
+        <span class="lc">SIG-007&nbsp;</span><span class="lw">ChaCha20</span>
+        <span class="ly" style="margin-left:auto">2²⁵⁶ keys</span>
+        <span class="click-hint">▸ details</span>
+      </div>
+      <div class="analysis-note">↑ Larger keyspace = harder to brute force. Click any cipher to learn more.</div>
+
+      <!-- Live IoC Analyzer -->
+      <div class="ioc-compare">
+        <div class="ioc-compare-title">[ LIVE IoC ANALYZER — PASTE ANY TEXT ]</div>
+        <input type="text" id="ioc-input" placeholder="Paste any ciphertext or plaintext here..." oninput="liveIoC()">
+        <div id="ioc-live-result" style="display:none">
+          <div class="ioc-row"><span class="lc">IoC Value :</span><span class="ly" id="ioc-live-val"></span></div>
+          <div class="ioc-row"><span class="lc">Letters   :</span><span class="lw" id="ioc-live-len"></span></div>
+          <div class="ioc-row"><span class="lc">Verdict   :</span><span id="ioc-live-verd"></span></div>
+          <div class="ioc-bar-wrap" style="margin-top:8px"><div class="ioc-bar" id="ioc-live-bar" style="width:0%"></div></div>
+          <div class="ioc-scale"><span style="color:var(--err)">0.038 Random</span><span style="color:var(--gold)">0.052 Vigenère</span><span style="color:var(--accent)">0.065 English</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ HISTORY ════════════════════════════════════════════ -->
+    <div id="history" class="panel">
+      <div class="section-title">[ SESSION HISTORY ]</div>
+      <div class="section-sub">All operations performed in this session</div>
+      <div class="hist-actions">
+        <button class="secondary" onclick="exportLog()">EXPORT LOG</button>
+        <button class="secondary" onclick="clearHistory()">CLEAR LOG</button>
+      </div>
+      <div class="hist-list" id="hist-list">
+        <div class="hist-empty">// No operations yet. Start encrypting!</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /terminal -->
+
+<script>
+'use strict';
+
+// ── English Letter Frequencies (%) ────────────────────────────
+const EN_FREQ = {a:8.2,b:1.5,c:2.8,d:4.3,e:12.7,f:2.2,g:2.0,h:6.1,i:7.0,j:0.2,
+  k:0.8,l:4.0,m:2.4,n:6.7,o:7.5,p:1.9,q:0.1,r:6.0,s:6.3,t:9.1,u:2.8,v:1.0,w:2.4,x:0.2,y:2.0,z:0.1};
+
+// ── Cipher Modal Data ──────────────────────────────────────────
+const CIPHER_DATA = {
+  caesar: {
+    title:'CAESAR CIPHER',level:'CRITICAL',
+    keyspace:'25 possible keys',
+    type:'Monoalphabetic Substitution',
+    invented:'Julius Caesar, ~50 BC',
+    how:'Each letter is shifted by a fixed number (1–25) through the alphabet.',
+    weakness:'Only 25 possible keys. Any attacker can manually try all shifts in seconds. Frequency analysis can also immediately identify the correct shift.',
+    example:'Shift 3: HELLO → KHOOR',
+    ioc:'High (~0.065) — same as plaintext',
+    color:'#ff4444'
+  },
+  rot13: {
+    title:'ROT13',level:'HIGH',
+    keyspace:'1 key (always shift 13)',
+    type:'Special case of Caesar Cipher',
+    invented:'Used widely in early internet forums',
+    how:'Always shifts by 13. Because 13+13=26, encoding and decoding are the same operation.',
+    weakness:'There is exactly one possible shift. Any child can decode it. Provides zero real security.',
+    example:'HELLO → URYYB → HELLO',
+    ioc:'High (~0.065)',
+    color:'#ff8800'
+  },
+  vigenere: {
+    title:'VIGENÈRE CIPHER',level:'MEDIUM',
+    keyspace:'26ⁿ keys (n = keyword length)',
+    type:'Polyalphabetic Substitution',
+    invented:'Giovan Battista Bellaso, 1553 (attributed to Blaise de Vigenère)',
+    how:'Uses a repeating keyword. Each letter of the keyword determines a different Caesar shift. Letter E with key S → W.',
+    weakness:'Vulnerable to the Kasiski examination and Index of Coincidence analysis. Key length can be estimated, then each position is just a Caesar cipher.',
+    example:'Key=KEY: HELLO → RIJVS',
+    ioc:'Lower (~0.045–0.055) — detectable',
+    color:'#bf5fff'
+  },
+  aes128: {
+    title:'AES-128',level:'SECURE',
+    keyspace:'2¹²⁸ ≈ 3.4 × 10³⁸ keys',
+    type:'Symmetric Block Cipher',
+    invented:'NIST standardized 2001 (by Rijmen & Daemen)',
+    how:'Processes data in 128-bit blocks using 10 rounds of substitution, permutation, and XOR operations with the key.',
+    weakness:'No practical attack known. Brute-forcing all keys would take longer than the age of the universe with all computers on Earth.',
+    example:'Used in WPA2 WiFi, HTTPS, disk encryption',
+    ioc:'N/A — not substitution-based',
+    color:'#00ff88'
+  },
+  aes256: {
+    title:'AES-256',level:'SECURE',
+    keyspace:'2²⁵⁶ ≈ 1.2 × 10⁷⁷ keys',
+    type:'Symmetric Block Cipher',
+    invented:'NIST standardized 2001',
+    how:'Same as AES-128 but uses a 256-bit key with 14 rounds. Approved for TOP SECRET US government data.',
+    weakness:'No known practical attack. Quantum computers would reduce effective key strength to 128 bits (still unbreakable).',
+    example:'Used by NSA, military-grade encryption, Signal',
+    ioc:'N/A — not substitution-based',
+    color:'#00ff88'
+  },
+  rsa: {
+    title:'RSA-2048',level:'SECURE',
+    keyspace:'2²⁰⁴⁸-bit key pairs',
+    type:'Asymmetric (Public Key) Cipher',
+    invented:'Rivest, Shamir, Adleman — 1977',
+    how:'Security based on the difficulty of factoring the product of two very large prime numbers. Public key encrypts; only private key decrypts.',
+    weakness:'Vulnerable to quantum computing attacks (Shor\'s algorithm). Post-quantum cryptography is being developed to replace it.',
+    example:'Used in TLS certificates, SSH, digital signatures',
+    ioc:'N/A — asymmetric cipher',
+    color:'#00ff88'
+  },
+  chacha: {
+    title:'CHACHA20',level:'SECURE',
+    keyspace:'2²⁵⁶ keys',
+    type:'Symmetric Stream Cipher',
+    invented:'Daniel J. Bernstein, 2008',
+    how:'A stream cipher that generates a keystream using 20 rounds of ARX (Add-Rotate-XOR) operations, then XORs with plaintext.',
+    weakness:'No known practical weakness. Faster than AES in software (no hardware acceleration needed), making it preferred on mobile devices.',
+    example:'Used in TLS 1.3, WireGuard VPN, Chrome browser',
+    ioc:'N/A — stream cipher',
+    color:'#00ff88'
+  }
+};
+
+// ── Session History ────────────────────────────────────────────
+const sessionHistory = [];
+
+function addHistory(action, detail, result) {
+  const entry = {
+    time: new Date().toLocaleTimeString('en-GB'),
+    action, detail, result,
+    id: Date.now()
+  };
+  sessionHistory.unshift(entry);
+  renderHistory();
+  return entry;
+}
+
+function renderHistory() {
+  const list = document.getElementById('hist-list');
+  if (!sessionHistory.length) {
+    list.innerHTML = '<div class="hist-empty">// No operations yet. Start encrypting!</div>';
+    return;
+  }
+  list.innerHTML = sessionHistory.map(e => `
+    <div class="hist-entry">
+      <div><span class="ht">[${e.time}]</span> <span class="ha">${e.action}</span></div>
+      <div class="hd">${e.detail}</div>
+      ${e.result ? `<div style="color:var(--accent);font-size:12px;margin-top:2px">→ ${e.result.substring(0,60)}${e.result.length>60?'...':''}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  sessionHistory.length = 0;
+  renderHistory();
+  showToast('// History cleared');
+}
+
+function exportLog() {
+  if (!sessionHistory.length) { showToast('[!] No history to export'); return; }
+  const lines = ['CAESAR CIPHER TOOL v4.0 — Session Log',
+    `Exported: ${new Date().toLocaleString()}`, '='.repeat(50), ''];
+  sessionHistory.slice().reverse().forEach(e => {
+    lines.push(`[${e.time}] ${e.action}`);
+    lines.push(`  ${e.detail}`);
+    if (e.result) lines.push(`  Result: ${e.result}`);
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `caesar_log_${Date.now()}.txt`;
+  a.click();
+  showToast('✔ Log exported!');
+}
+
+// ── Matrix Rain ────────────────────────────────────────────────
+const canvas = document.getElementById('matrix');
+const ctx    = canvas.getContext('2d');
+const CHARS  = 'アイウエオカキクケコサシスセソタチツテトABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+let cols, drops;
+
+function initMatrix() {
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  cols = Math.floor(canvas.width / 14);
+  drops = Array(cols).fill(1);
+  ctx.font = "14px 'Share Tech Mono',monospace";
+}
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(10,10,10,0.032)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  drops.forEach((y,i) => {
+    ctx.fillStyle = Math.random() > .85 ? '#ccffee' : '#00ff88';
+    ctx.fillText(CHARS[Math.floor(Math.random()*CHARS.length)], i*14, y*14);
+    if (y*14 > canvas.height && Math.random() > .975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+initMatrix();
+window.addEventListener('resize', initMatrix);
+setInterval(drawMatrix, 42);
+
+// ── Glitch Engine ──────────────────────────────────────────────
+const gc = document.getElementById('glitch-canvas');
+const gctx = gc.getContext('2d');
+function resizeGC() { gc.width = window.innerWidth; gc.height = window.innerHeight; }
+resizeGC();
+window.addEventListener('resize', resizeGC);
+function drawGlitchFrame(i) {
+  gctx.clearRect(0,0,gc.width,gc.height);
+  const n = Math.floor(gc.width*gc.height*.002*i);
+  for (let j=0;j<n;j++) {
+    const x=Math.random()*gc.width, y=Math.random()*gc.height, r=Math.random();
+    gctx.fillStyle = r>.65?`rgba(0,255,136,${(Math.random()*.85).toFixed(2)})`:r>.35?`rgba(255,0,51,${(Math.random()*.65).toFixed(2)})`:`rgba(0,191,255,${(Math.random()*.65).toFixed(2)})`;
+    gctx.fillRect(x,y,Math.random()*8+1,Math.random()*3+1);
+  }
+}
+function doGlitch() {
+  const total=180+Math.random()*450, frame=28;
+  gc.style.opacity='1';
+  let elapsed=0;
+  const iv=setInterval(()=>{
+    drawGlitchFrame(Math.sin((elapsed/total)*Math.PI)*1.3+.3);
+    elapsed+=frame;
+    if (elapsed>=total) { clearInterval(iv); gctx.clearRect(0,0,gc.width,gc.height); gc.style.opacity='0'; }
+  },frame);
+}
+function scheduleGlitch() { setTimeout(()=>{doGlitch();scheduleGlitch();},1200+Math.random()*2800); }
+scheduleGlitch(); setTimeout(doGlitch,2000);
+
+// ── Session Time ───────────────────────────────────────────────
+document.getElementById('session-time').textContent = 'Session: '+new Date().toLocaleString('en-GB').replace(',','');
+
+// ── Theme ──────────────────────────────────────────────────────
+function setTheme(btn) {
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const t = btn.dataset.theme;
+  document.body.className = t==='default'?'':`theme-${t}`;
+  localStorage.setItem('caesar-theme',t);
+}
+(()=>{const s=localStorage.getItem('caesar-theme');if(s&&s!=='default'){const b=document.querySelector(`.theme-btn[data-theme="${s}"]`);if(b)setTheme(b);}})();
+
+// ── SHA-256 ────────────────────────────────────────────────────
+async function sha256(str) {
+  const buf  = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest('SHA-256',buf);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ── Caesar Cipher ──────────────────────────────────────────────
+function caesar(text, shift) {
+  shift = ((shift%26)+26)%26;
+  return [...text].map(c=>{
+    if (!/[a-zA-Z]/.test(c)) return c;
+    const base = c>='a'?97:65;
+    return String.fromCharCode(base+(c.charCodeAt(0)-base+shift)%26);
+  }).join('');
+}
+
+// ── Vigenère Cipher ────────────────────────────────────────────
+function vigenereEncrypt(text, key) {
+  key = key.toLowerCase();
+  let ki=0, result='';
+  for (const ch of text) {
+    if (/[a-zA-Z]/.test(ch)) {
+      const shift = key.charCodeAt(ki%key.length)-97;
+      const base  = ch>='a'&&ch<='z'?97:65;
+      result += String.fromCharCode((ch.charCodeAt(0)-base+shift)%26+base);
+      ki++;
+    } else result += ch;
+  }
+  return result;
+}
+function vigenereDecrypt(text, key) {
+  key = key.toLowerCase();
+  let ki=0, result='';
+  for (const ch of text) {
+    if (/[a-zA-Z]/.test(ch)) {
+      const shift = key.charCodeAt(ki%key.length)-97;
+      const base  = ch>='a'&&ch<='z'?97:65;
+      result += String.fromCharCode(((ch.charCodeAt(0)-base-shift)+26)%26+base);
+      ki++;
+    } else result += ch;
+  }
+  return result;
+}
+
+// ── Frequency Scoring ──────────────────────────────────────────
+const TOP_COMMON = new Set('etaoinshrdl');
+function scoreEnglish(t) { return [...t.toLowerCase()].filter(c=>TOP_COMMON.has(c)).length; }
+
+// ── Letter Frequency ───────────────────────────────────────────
+function letterFrequencies(text) {
+  const letters = [...text.toLowerCase()].filter(c=>/[a-z]/.test(c));
+  const total   = letters.length;
+  if (!total) return {};
+  const counts  = {};
+  for (const c of letters) counts[c]=(counts[c]||0)+1;
+  const result  = {};
+  for (let i=0;i<26;i++) { const c=String.fromCharCode(97+i); result[c]=(counts[c]||0)/total*100; }
+  return result;
+}
+
+// ── Index of Coincidence ───────────────────────────────────────
+function indexOfCoincidence(text) {
+  const letters = [...text.toLowerCase()].filter(c=>/[a-z]/.test(c));
+  const N = letters.length;
+  if (N<2) return 0;
+  const counts = {};
+  for (const c of letters) counts[c]=(counts[c]||0)+1;
+  const num = Object.values(counts).reduce((s,n)=>s+n*(n-1),0);
+  return num/(N*(N-1));
+}
+
+function iocVerdict(ioc) {
+  if (ioc>=0.060) return {text:'≈ English plaintext or Caesar cipher (monoalphabetic)',color:'var(--accent)'};
+  if (ioc>=0.045) return {text:'≈ Vigenère or polyalphabetic cipher — IoC reduced by key',color:'var(--gold)'};
+  return {text:'≈ Random / very long key / modern cipher — IoC near 0.038',color:'var(--err)'};
+}
+
+// ── Frequency Bar Chart (Canvas) ───────────────────────────────
+function drawFreqChart(text) {
+  const canvas = document.getElementById('freq-chart');
+  const ctx    = canvas.getContext('2d');
+  const freq   = letterFrequencies(text);
+  const letters= 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const W = canvas.offsetWidth || 800;
+  const H = 200;
+  canvas.width  = W;
+  canvas.height = H;
+
+  const accent  = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#00ff88';
+  const barW    = Math.floor(W/26)-2;
+  const maxPct  = 14;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth   = 1;
+  for (let i=0;i<=4;i++) {
+    const y = H - 25 - (i/4)*(H-40);
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='10px monospace';
+    ctx.fillText(`${(i/4*maxPct).toFixed(0)}%`,2,y-2);
+  }
+
+  letters.forEach((ch,i) => {
+    const x       = i*(barW+2)+5;
+    const tPct    = freq[ch]||0;
+    const ePct    = EN_FREQ[ch]||0;
+    const tH      = Math.max(2, (tPct/maxPct)*(H-40));
+    const eH      = Math.max(2, (ePct/maxPct)*(H-40));
+
+    // English reference bar (darker)
+    ctx.fillStyle = 'rgba(100,100,100,0.5)';
+    ctx.fillRect(x, H-25-eH, barW, eH);
+
+    // Text frequency bar
+    const diff = Math.abs(tPct - ePct);
+    ctx.fillStyle = diff>5 ? 'rgba(255,68,68,0.85)' : diff>2 ? 'rgba(255,215,0,0.85)' : accent;
+    ctx.fillRect(x, H-25-tH, barW, tH);
+
+    // Letter label
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font      = '10px monospace';
+    ctx.fillText(ch.toUpperCase(), x + barW/2 - 4, H-10);
+  });
+}
+
+// ── Validation ─────────────────────────────────────────────────
+function validate(id, errId, type) {
+  const el=document.getElementById(id), err=document.getElementById(errId);
+  if (type==='text'&&!el.value.trim()){err.classList.add('show');return false;}
+  if (type==='shift'){const v=parseInt(el.value);if(isNaN(v)||v<1||v>25){err.classList.add('show');return false;}}
+  if (type==='keyword'){const v=el.value.trim();if(!v||!/^[a-zA-Z]+$/.test(v)){err.classList.add('show');return false;}}
+  err.classList.remove('show');return true;
+}
+
+// ── Toast ───────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── Copy ────────────────────────────────────────────────────────
+function copyResult(id) {
+  const text=document.getElementById(id).textContent.trim();
+  if (!text){showToast('[!] Nothing to copy yet.');return;}
+  navigator.clipboard.writeText(text).then(()=>showToast('✔ Copied!')).catch(()=>prompt('Copy:',text));
+}
+
+// ── Clear panel ─────────────────────────────────────────────────
+function clearPanel(prefix) {
+  document.getElementById(`${prefix}-result`).classList.remove('show');
+  showToast('// Cleared');
+}
+
+// ── Tab Switching ───────────────────────────────────────────────
+function showTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── Key Strength Display ───────────────────────────────────────
+document.getElementById('vig-key').addEventListener('input', function() {
+  const k = this.value.trim();
+  const el = document.getElementById('vig-key-strength');
+  if (!k||!/^[a-zA-Z]+$/.test(k)) { el.textContent=''; return; }
+  const n = k.length;
+  let ks;
+  if (n<=4) ks = `26^${n} = ${Math.pow(26,n).toLocaleString()} possible keys`;
+  else if (n<=8) ks = `26^${n} ≈ ${(Math.pow(26,n)/1e9).toFixed(2)} billion keys`;
+  else ks = `26^${n} — astronomically large keyspace`;
+  el.textContent = `// Key strength: ${ks}`;
+});
+
+// ── Vigenère Mode ──────────────────────────────────────────────
+let vigMode = 'encrypt';
+function setVigMode(mode) {
+  vigMode = mode;
+  document.getElementById('vig-enc-btn').classList.toggle('active', mode==='encrypt');
+  document.getElementById('vig-dec-btn').classList.toggle('active', mode==='decrypt');
+  document.getElementById('vig-text-label').textContent = mode==='encrypt'?'Plaintext Message':'Ciphertext';
+  document.getElementById('vig-result').classList.remove('show');
+}
+
+// ── ENCRYPT ────────────────────────────────────────────────────
+async function doEncrypt() {
+  if (!validate('enc-text','enc-text-err','text')) return;
+  if (!validate('enc-shift','enc-shift-err','shift')) return;
+  const text=document.getElementById('enc-text').value;
+  const shift=parseInt(document.getElementById('enc-shift').value);
+  const result=caesar(text,shift);
+  const hash=await sha256(text);
+  document.getElementById('enc-md5').textContent=hash;
+  document.getElementById('enc-plain').textContent=text;
+  document.getElementById('enc-shiftval').textContent=shift;
+  document.getElementById('enc-output').textContent=result;
+  document.getElementById('enc-result').classList.add('show');
+  addHistory('CAESAR ENCRYPT',`shift=${shift} | "${text.substring(0,30)}${text.length>30?'..':''}"`,'Result: '+result.substring(0,30));
+  showToast('✔ Encrypted!');
+}
+
+// ── DECRYPT ────────────────────────────────────────────────────
+async function doDecrypt() {
+  if (!validate('dec-text','dec-text-err','text')) return;
+  if (!validate('dec-shift','dec-shift-err','shift')) return;
+  const text=document.getElementById('dec-text').value;
+  const shift=parseInt(document.getElementById('dec-shift').value);
+  const result=caesar(text,-shift);
+  const hash=await sha256(text);
+  document.getElementById('dec-md5').textContent=hash;
+  document.getElementById('dec-plain').textContent=text;
+  document.getElementById('dec-shiftval').textContent=shift;
+  document.getElementById('dec-output').textContent=result;
+  document.getElementById('dec-result').classList.add('show');
+  addHistory('CAESAR DECRYPT',`shift=${shift} | "${text.substring(0,30)}${text.length>30?'..':''}"`,'Result: '+result.substring(0,30));
+  showToast('✔ Decrypted!');
+}
+
+// ── VIGENÈRE ───────────────────────────────────────────────────
+async function doVigenere() {
+  if (!validate('vig-text','vig-text-err','text')) return;
+  if (!validate('vig-key','vig-key-err','keyword')) return;
+  const text=document.getElementById('vig-text').value;
+  const key =document.getElementById('vig-key').value.trim();
+  const result = vigMode==='encrypt' ? vigenereEncrypt(text,key) : vigenereDecrypt(text,key);
+  const hash = await sha256(text);
+  const n = key.length;
+  const ks = n<=4?`26^${n} = ${Math.pow(26,n).toLocaleString()} keys`:n<=8?`26^${n} ≈ ${(Math.pow(26,n)/1e9).toFixed(2)} billion keys`:`26^${n} — vast keyspace`;
+  const ioc = indexOfCoincidence(result);
+
+  document.getElementById('vig-md5').textContent=hash;
+  document.getElementById('vig-plain').textContent=text;
+  document.getElementById('vig-keyval').textContent=key.toUpperCase();
+  document.getElementById('vig-keyspace').textContent=ks;
+  document.getElementById('vig-output').textContent=result;
+  document.getElementById('vig-status-hdr').textContent=`✔ VIGENÈRE ${vigMode.toUpperCase()}ED SUCCESSFULLY`;
+  document.getElementById('vig-ioc-line').textContent=`IoC of result = ${ioc.toFixed(5)} ${ioc>=0.06?'(monoalphabetic-like)':ioc>=0.045?'(polyalphabetic detected)':'(random-like)'}`;
+  document.getElementById('vig-result').classList.add('show');
+  addHistory(`VIGENÈRE ${vigMode.toUpperCase()}`,`key="${key.toUpperCase()}" | "${text.substring(0,30)}${text.length>30?'..':''}"`,'Result: '+result.substring(0,30));
+  showToast(`✔ Vigenère ${vigMode}ed!`);
+}
+
+// ── BRUTE FORCE ────────────────────────────────────────────────
+async function doBrute() {
+  if (!validate('brute-text','brute-text-err','text')) return;
+  const text=document.getElementById('brute-text').value.trim();
+  const hash=await sha256(text);
+  document.getElementById('brute-md5').textContent=hash;
+  document.getElementById('brute-target').textContent=text;
+
+  const results=Array.from({length:25},(_,i)=>{
+    const shift=i+1, plain=caesar(text,-shift);
+    return {shift,score:scoreEnglish(plain),plain};
+  });
+  const best=Math.max(...results.map(r=>r.score));
+
+  document.getElementById('brute-list').innerHTML=results.map(r=>{
+    const isBest=r.score===best;
+    return `<div class="brute-row${isBest?' best':''}" onclick="useBestDecrypt('${r.plain.replace(/'/g,"\\'")}',${r.shift})">`
+      +`<span class="shift-num">Shift ${String(r.shift).padStart(2,'0')}</span>`
+      +`<span class="score">[${r.score}]</span>`
+      +`<span>${r.plain.substring(0,48)}</span>`
+      +(isBest?`<span class="best-tag">&nbsp;◄ BEST</span>`:'')
+      +`</div>`;
+  }).join('');
+
+  document.getElementById('brute-result').classList.add('show');
+  const bestResult=results.find(r=>r.score===best);
+  addHistory('BRUTE FORCE',`target="${text.substring(0,30)}${text.length>30?'..':''}"`,'Best: shift='+bestResult.shift+' → '+bestResult.plain.substring(0,25));
+  showToast(`✔ Attack complete! Best shift: ${bestResult.shift}`);
+}
+
+function useBestDecrypt(plain, shift) {
+  document.getElementById('dec-text').value = document.getElementById('brute-text').value.trim();
+  document.getElementById('dec-shift').value = shift;
+  showTab('decrypt', document.querySelector('.tab:nth-child(2)'));
+  showToast(`✔ Loaded shift ${shift} into decrypt module`);
+}
+
+// ── FREQUENCY CHART ────────────────────────────────────────────
+function showFreqChart() {
+  const text = document.getElementById('brute-text').value.trim();
+  if (!text) { showToast('[!] Enter ciphertext first'); return; }
+  const section = document.getElementById('freq-section');
+  section.classList.add('show');
+  setTimeout(()=>drawFreqChart(text),50);
+  addHistory('FREQ CHART',`analyzed ${text.length} chars`,'');
+}
+
+// ── IoC CALCULATOR ─────────────────────────────────────────────
+function doIoC() {
+  const text = document.getElementById('brute-text').value.trim();
+  if (!text) { showToast('[!] Enter ciphertext first'); return; }
+  const ioc = indexOfCoincidence(text);
+  const v   = iocVerdict(ioc);
+  const pct = Math.min(100, Math.max(0, (ioc-0.038)/(0.065-0.038)*100));
+
+  document.getElementById('ioc-value').textContent = ioc.toFixed(6);
+  document.getElementById('ioc-verdict').innerHTML = `<span style="color:${v.color}">${v.text}</span>`;
+  document.getElementById('ioc-bar').style.width   = pct+'%';
+  document.getElementById('ioc-bar').style.background = v.color;
+  document.getElementById('ioc-panel').classList.add('show');
+  addHistory('IoC CALC',`IoC = ${ioc.toFixed(5)}`,v.text);
+  showToast(`IoC = ${ioc.toFixed(5)}`);
+}
+
+// ── LIVE IoC ───────────────────────────────────────────────────
+function liveIoC() {
+  const text = document.getElementById('ioc-input').value;
+  const result = document.getElementById('ioc-live-result');
+  const letters = [...text.toLowerCase()].filter(c=>/[a-z]/.test(c));
+  if (letters.length < 2) { result.style.display='none'; return; }
+  result.style.display='block';
+  const ioc = indexOfCoincidence(text);
+  const v   = iocVerdict(ioc);
+  const pct = Math.min(100, Math.max(0,(ioc-0.038)/(0.065-0.038)*100));
+  document.getElementById('ioc-live-val').textContent = ioc.toFixed(6);
+  document.getElementById('ioc-live-len').textContent = letters.length + ' letters';
+  document.getElementById('ioc-live-verd').innerHTML  = `<span style="color:${v.color}">${v.text}</span>`;
+  document.getElementById('ioc-live-bar').style.width = pct+'%';
+  document.getElementById('ioc-live-bar').style.background = v.color;
+}
+
+// ── MODAL ───────────────────────────────────────────────────────
+function openModal(id) {
+  const data = CIPHER_DATA[id]; if (!data) return;
+  const badgeClass = {CRITICAL:'critical',HIGH:'high',MEDIUM:'medium',SECURE:'secure'}[data.level];
+  document.getElementById('modal-title').textContent = data.title;
+  const badge = document.getElementById('modal-badge');
+  badge.textContent = data.level;
+  badge.className   = `modal-badge badge ${badgeClass}`;
+  badge.style.color = data.color;
+  badge.style.borderColor = data.color+'66';
+
+  document.getElementById('modal-body').innerHTML = `
+    <div style="margin-bottom:8px"><span class="mo-label">Type      : </span><span class="mo-val">${data.type}</span></div>
+    <div style="margin-bottom:8px"><span class="mo-label">Keyspace  : </span><span class="mo-val">${data.keyspace}</span></div>
+    <div style="margin-bottom:8px"><span class="mo-label">Invented  : </span><span class="mo-val">${data.invented}</span></div>
+    <div style="margin-bottom:8px"><span class="mo-label">How it works: </span><span class="mo-val">${data.how}</span></div>
+    <div style="margin-bottom:8px"><span class="mo-label">Example   : </span><span style="color:var(--gold)">${data.example}</span></div>
+    <div style="margin-bottom:8px"><span class="mo-label">IoC       : </span><span class="mo-val">${data.ioc}</span></div>
+    <div class="mo-note" style="color:var(--err)">⚠ Vulnerability: ${data.weakness}</div>
+  `;
+  document.getElementById('cipher-modal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('cipher-modal'))
+    document.getElementById('cipher-modal').classList.remove('show');
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') document.getElementById('cipher-modal').classList.remove('show');
+});
+</script>
+</body>
+</html>

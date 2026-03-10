@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caesar Cipher Tool v4.0 — Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --accent:  #00ff88;
+  --accent2: #00bfff;
+  --mag:     #bf5fff;
+  --bg:      #0a0a0a;
+  --dim:     #00ff8833;
+  --font:    'Share Tech Mono', monospace;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--font);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+#matrix { position:fixed;inset:0;z-index:0;opacity:.38;pointer-events:none }
+#glitch-canvas { position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .05s }
+
+.crt::after {
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.22) 2px,rgba(0,0,0,.22) 4px);
+  pointer-events:none;z-index:999;animation:scanFlicker 7s infinite;
+}
+@keyframes scanFlicker{0%,94%,100%{opacity:1}95%{opacity:.3}96%{opacity:1}97%{opacity:.6}98%{opacity:1}}
+
+body::before {
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.8) 100%);
+  z-index:3;pointer-events:none;
+}
+
+/* ── Home Card ─────────────────────────────────────────────── */
+.home-card {
+  position:relative;z-index:10;max-width:720px;width:90%;
+  border:1px solid var(--dim);background:rgba(10,10,10,.94);
+  border-radius:8px;overflow:hidden;
+  box-shadow:0 0 50px rgba(0,255,136,.14),0 0 120px rgba(0,255,136,.05),inset 0 0 40px rgba(0,0,0,.7);
+  animation:fadeUp 1s ease forwards, cardGlitch 3.5s 2s infinite;
+}
+
+@keyframes cardGlitch {
+  0%,87%,100%{transform:none;filter:none}
+  88%{transform:translate(-4px,1px) skewX(-1.5deg);filter:drop-shadow(5px 0 0 #ff003355) drop-shadow(-5px 0 0 #00ffff44)}
+  89%{transform:translate(5px,-1px) skewX(.8deg);filter:drop-shadow(-5px 0 0 #ff003355) drop-shadow(5px 0 0 #00ffff44)}
+  90%{transform:translate(-2px,2px);filter:drop-shadow(3px 0 0 #ff003355) drop-shadow(-3px 0 0 #00ffff44)}
+  91%{transform:none;filter:none}
+  93%{transform:translate(7px,0) skewX(2.5deg);filter:drop-shadow(-7px 0 0 #ff003388) drop-shadow(7px 0 0 #00ffff66)}
+  94%{transform:translate(-2px,1px);filter:none}
+  95%{transform:none}
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Topbar ─────────────────────────────────────────────────── */
+.topbar{background:#0e0e0e;padding:10px 20px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--dim)}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.topbar span{color:#555;margin-left:10px;font-size:12px}
+.topbar .ver{color:#2a2a2a;font-size:11px;margin-left:auto}
+
+/* ── Card Body ──────────────────────────────────────────────── */
+.card-body{padding:45px 40px;text-align:center}
+
+.pre-title{color:#444;font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-bottom:18px;animation:fadeUp 1s .2s ease both}
+
+.ascii-logo {
+  color:#ff3333;font-size:10px;line-height:1.2;display:inline-block;text-align:left;
+  margin-bottom:28px;position:relative;text-shadow:0 0 20px #ff333388,0 0 50px #ff333322;
+  animation:fadeUp 1s .3s ease both, asciiGlitch 3s 1.5s infinite;
+}
+.ascii-logo::before{content:attr(data-text);position:absolute;top:0;left:0;color:#ff003399;white-space:pre;clip-path:polygon(0 15%,100% 15%,100% 42%,0 42%);animation:ghostRed 3s 1.5s infinite}
+.ascii-logo::after{content:attr(data-text);position:absolute;top:0;left:0;color:#00ffff88;white-space:pre;clip-path:polygon(0 58%,100% 58%,100% 82%,0 82%);animation:ghostCyan 3s 1.5s infinite}
+@keyframes asciiGlitch{0%,84%,100%{transform:none;opacity:1}85%{transform:translateX(-7px) skewX(-2deg);opacity:.9}86%{transform:translateX(9px) skewX(1.5deg);opacity:1}87%{transform:translateX(-4px)}88%{transform:none;opacity:.8}89%{transform:translateX(3px);opacity:1}90%{transform:none}92%{transform:translateX(-12px) skewX(-3deg)}93%{transform:translateX(12px) skewX(3deg)}94%{transform:none}}
+@keyframes ghostRed{0%,84%,100%{transform:none;opacity:0}85%{transform:translateX(-10px);opacity:.95}86%{transform:translateX(7px);opacity:.85}87%{transform:translateX(-5px);opacity:.7}88%{transform:none;opacity:0}92%{transform:translateX(-14px);opacity:.9}93%{transform:translateX(9px);opacity:.85}94%{transform:none;opacity:0}}
+@keyframes ghostCyan{0%,84%,100%{transform:none;opacity:0}85%{transform:translateX(10px);opacity:.85}86%{transform:translateX(-7px);opacity:.75}87%{transform:translateX(4px);opacity:.6}88%{transform:none;opacity:0}92%{transform:translateX(12px);opacity:.8}93%{transform:translateX(-9px);opacity:.75}94%{transform:none;opacity:0}}
+
+/* ── Welcome ────────────────────────────────────────────────── */
+.welcome-text{animation:fadeUp 1s .5s ease both}
+.welcome-text h1{color:var(--accent);font-size:21px;letter-spacing:3px;margin-bottom:12px;text-shadow:0 0 20px rgba(0,255,136,.55);animation:titleFlicker 5s 3s infinite}
+@keyframes titleFlicker{0%,95%,100%{opacity:1;text-shadow:0 0 20px rgba(0,255,136,.55)}96%{opacity:.2;text-shadow:none}97%{opacity:1;text-shadow:0 0 45px rgba(0,255,136,.9)}98%{opacity:.65}}
+.welcome-text p{color:#666;font-size:13px;line-height:1.8;max-width:500px;margin:0 auto 10px}
+.welcome-text .highlight{color:var(--accent2)}
+.welcome-text .hl-mag{color:var(--mag)}
+
+.divider{border:none;border-top:1px solid #1a1a1a;margin:28px 0}
+
+/* ── Feature Pills ──────────────────────────────────────────── */
+.feature-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:25px;animation:fadeUp 1s .55s ease both}
+.pill{font-size:10px;padding:4px 12px;border:1px solid;letter-spacing:1px}
+.pill.green{border-color:#00ff8855;color:#00ff8899}
+.pill.blue{border-color:#00bfff55;color:#00bfff99}
+.pill.mag{border-color:#bf5fff55;color:#bf5fff99}
+.pill.gold{border-color:#ffd70055;color:#ffd70099}
+.pill.new::after{content:'NEW';font-size:8px;color:var(--mag);margin-left:5px;vertical-align:super}
+
+/* ── Stats ───────────────────────────────────────────────────── */
+.stats{display:flex;justify-content:center;gap:35px;margin-bottom:30px;animation:fadeUp 1s .6s ease both;flex-wrap:wrap}
+.stat-item{text-align:center}
+.stat-num{color:var(--accent);font-size:22px;display:block;text-shadow:0 0 15px rgba(0,255,136,.6)}
+.stat-lbl{color:#444;font-size:10px;letter-spacing:2px}
+
+/* ── Launch Button ───────────────────────────────────────────── */
+.btn-launch{display:inline-block;position:relative;border:1px solid var(--accent);color:var(--accent);background:transparent;font-family:var(--font);font-size:14px;letter-spacing:3px;padding:14px 45px;cursor:pointer;text-decoration:none;transition:all .25s;animation:fadeUp 1s .75s ease both;overflow:hidden;box-shadow:0 0 18px rgba(0,255,136,.12),inset 0 0 18px rgba(0,255,136,.04)}
+.btn-launch::before{content:'';position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease;z-index:-1}
+.btn-launch:hover{color:#000;box-shadow:0 0 40px rgba(0,255,136,.55),0 0 70px rgba(0,255,136,.2)}
+.btn-launch:hover::before{transform:scaleX(1)}
+.btn-arrow{display:inline-block;margin-left:8px;transition:transform .25s}
+.btn-launch:hover .btn-arrow{transform:translateX(5px)}
+
+/* ── Footer ──────────────────────────────────────────────────── */
+.version-badge{margin-top:22px;color:#333;font-size:11px;letter-spacing:2px;animation:fadeUp 1s .9s ease both}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:middle;margin-left:3px;animation:blink 1s step-end infinite;box-shadow:0 0 10px rgba(0,255,136,.9)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.prompt-line{margin-top:20px;color:#2a2a2a;font-size:12px;animation:fadeUp 1s 1s ease both}
+.prompt-line .green{color:#00ff88}.prompt-line .cyan{color:#00bfff}
+</style>
+</head>
+<body class="crt">
+
+<canvas id="matrix"></canvas>
+<canvas id="glitch-canvas"></canvas>
+
+<div class="home-card">
+  <div class="topbar">
+    <div class="dot r"></div>
+    <div class="dot y"></div>
+    <div class="dot g"></div>
+    <span>caesar version 4.0 / cryptography tool — final edition</span>
+    <span class="ver">by Heng Vitou</span>
+  </div>
+
+  <div class="card-body">
+    <div class="pre-title">// welcome to</div>
+
+    <pre class="ascii-logo" data-text="  ██████╗ █████╗ ███████╗███████╗ █████╗ ██████╗
+ ██╔════╝██╔══██╗██╔════╝██╔════╝██╔══██╗██╔══██╗
+ ██║     ███████║█████╗  ███████╗███████║██████╔╝
+ ██║     ██╔══██║██╔══╝  ╚════██║██╔══██║██╔══██╗
+ ╚██████╗██║  ██║███████╗███████║██║  ██║██║  ██║
+  ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝">  ██████╗ █████╗ ███████╗███████╗ █████╗ ██████╗
+ ██╔════╝██╔══██╗██╔════╝██╔════╝██╔══██╗██╔══██╗
+ ██║     ███████║█████╗  ███████╗███████║██████╔╝
+ ██║     ██╔══██║██╔══╝  ╚════██║██╔══██║██╔══██╗
+ ╚██████╗██║  ██║███████╗███████║██║  ██║██║  ██║
+  ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
+
+    <div class="welcome-text">
+      <h1>WELCOME, HENG VITOU<span class="cursor"></span></h1>
+      <p>
+        A <span class="highlight">cryptography learning tool</span> covering classical to modern ciphers.
+        Encrypt, decrypt, brute-force, and analyze with
+        <span class="highlight">frequency analysis</span>, <span class="hl-mag">Vigenère</span>,
+        and <span class="highlight">Index of Coincidence</span>.
+      </p>
+    </div>
+
+    <!-- Feature Pills -->
+    <div class="feature-pills">
+      <span class="pill green">Caesar Cipher</span>
+      <span class="pill mag new">Vigenère Cipher</span>
+      <span class="pill blue">Brute Force + Freq Score</span>
+      <span class="pill gold new">Frequency Bar Chart</span>
+      <span class="pill mag new">Index of Coincidence</span>
+      <span class="pill blue">Security Analysis</span>
+      <span class="pill green new">Session History</span>
+      <span class="pill gold">5 Color Themes</span>
+    </div>
+
+    <hr class="divider">
+
+    <div class="stats">
+      <div class="stat-item">
+        <span class="stat-num">25</span>
+        <span class="stat-lbl">CAESAR KEYS</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">∞</span>
+        <span class="stat-lbl">VIGENÈRE KEYS</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">6</span>
+        <span class="stat-lbl">MODULES</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">5</span>
+        <span class="stat-lbl">THEMES</span>
+      </div>
+    </div>
+
+    <a href="index.html" class="btn-launch">
+      LAUNCH TOOL <span class="btn-arrow">→</span>
+    </a>
+
+    <div class="version-badge">v4.0 FINAL EDITION · CAESAR CIPHER TOOL · CYBERSECURITY</div>
+    <div class="prompt-line">
+      <span class="green">vitou@caesar</span>:<span class="cyan">~/cryptography</span>$ python3 caesarv4.py _
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Matrix Rain ────────────────────────────────────────────────
+const canvas = document.getElementById('matrix');
+const ctx    = canvas.getContext('2d');
+const CHARS  = 'アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+let cols, drops;
+
+function initMatrix() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const fs = 14;
+  cols  = Math.floor(canvas.width / fs);
+  drops = Array(cols).fill(1);
+  ctx.font = `${fs}px 'Share Tech Mono', monospace`;
+}
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(10,10,10,0.032)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drops.forEach((y, i) => {
+    const bright = Math.random() > 0.85;
+    ctx.fillStyle = bright ? '#ccffee' : '#00ff88';
+    ctx.fillText(CHARS[Math.floor(Math.random() * CHARS.length)], i * 14, y * 14);
+    if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+
+initMatrix();
+window.addEventListener('resize', initMatrix);
+setInterval(drawMatrix, 42);
+
+// ── Glitch Engine ──────────────────────────────────────────────
+const gc   = document.getElementById('glitch-canvas');
+const gctx = gc.getContext('2d');
+
+function resizeGC() { gc.width = window.innerWidth; gc.height = window.innerHeight; }
+resizeGC();
+window.addEventListener('resize', resizeGC);
+
+function drawGlitchFrame(intensity) {
+  gctx.clearRect(0, 0, gc.width, gc.height);
+  const n = Math.floor(gc.width * gc.height * 0.0025 * intensity);
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * gc.width;
+    const y = Math.random() * gc.height;
+    const roll = Math.random();
+    if (roll > 0.65)      gctx.fillStyle = `rgba(0,255,136,${(Math.random()*0.9).toFixed(2)})`;
+    else if (roll > 0.35) gctx.fillStyle = `rgba(255,0,51,${(Math.random()*0.7).toFixed(2)})`;
+    else                  gctx.fillStyle = `rgba(0,191,255,${(Math.random()*0.7).toFixed(2)})`;
+    gctx.fillRect(x, y, Math.random()*8+1, Math.random()*3+1);
+  }
+  const bands = Math.floor(Math.random() * 7 + 3);
+  for (let b = 0; b < bands; b++) {
+    const by = Math.random() * gc.height;
+    const bh = Math.random() * 14 + 2;
+    const shift = (Math.random() - 0.5) * 50 * intensity;
+    gctx.fillStyle = `rgba(0,255,136,${(Math.random() * 0.18 * intensity).toFixed(3)})`;
+    gctx.fillRect(shift, by, gc.width, bh);
+    gctx.fillStyle = `rgba(0,255,136,${(Math.random()*0.5).toFixed(2)})`;
+    gctx.fillRect(0, by, gc.width, 1);
+  }
+}
+
+function doGlitch() {
+  const totalMs = 200 + Math.random() * 500;
+  const frameMs = 28;
+  gc.style.opacity = '1';
+  let elapsed = 0;
+  const iv = setInterval(() => {
+    const progress  = elapsed / totalMs;
+    const intensity = Math.sin(progress * Math.PI) * 1.2 + 0.3;
+    drawGlitchFrame(intensity);
+    elapsed += frameMs;
+    if (elapsed >= totalMs) {
+      clearInterval(iv);
+      gctx.clearRect(0, 0, gc.width, gc.height);
+      gc.style.opacity = '0';
+    }
+  }, frameMs);
+}
+
+function scheduleGlitch() {
+  const delay = 1200 + Math.random() * 2800;
+  setTimeout(() => { doGlitch(); scheduleGlitch(); }, delay);
+}
+scheduleGlitch();
+setTimeout(doGlitch, 1800);
+</script>
+</body>
+</html>
